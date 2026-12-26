@@ -39,6 +39,8 @@ The setup program lands in `.build/win32-x64/user-setup`.
 | Chat panel look | `extensions/hello-henry/webview/src/chat/chat.css` (the "HelloHenry skin" block) |
 | Color themes | `extensions/theme-hello-henry/themes` |
 | App icons | `resources/win32`, `resources/linux`, `resources/darwin` |
+| Icon generator | `hellohenry/branding/make_icon.py` (`python make_icon.py <repo root> <preview folder>`, needs Pillow) |
+| Local model persona | `hellohenry/model/Modelfile` (`ollama create hellohenry -f Modelfile`) |
 
 This personal build checks for no updates, counts no installs, downloads no news and sends no problem reports.
 
