@@ -53,6 +53,8 @@ export interface ToolPart {
 	readonly edit?: { uri: string; path: string; added: number; removed: number; isNew?: boolean; deleted?: boolean };
 	/** Set for run_terminal_cmd awaiting approval. */
 	readonly command?: { text: string; cwd?: string; background?: boolean };
+	/** What an approval is about when it is not a command: a path, an address, a search. */
+	readonly detail?: string;
 	readonly durationMs?: number;
 }
 
@@ -179,6 +181,8 @@ export type HostMessage =
 	| { readonly type: 'settings'; readonly settings: UiSettings }
 	| { readonly type: 'pendingEdits'; readonly files: PendingFileEdit[] }
 	| { readonly type: 'mentionResults'; readonly requestId: number; readonly items: ContextItem[] }
+	/** Answer to `dropFile`: where the dropped file was saved, or why it was not. */
+	| { readonly type: 'fileDropped'; readonly id: string; readonly uri?: string; readonly error?: string }
 	/** Adds a context pill to the composer (Cmd+L), optionally in a new chat. */
 	| { readonly type: 'addContext'; readonly item: ContextItem; readonly newChat?: boolean }
 	| { readonly type: 'focusInput'; readonly text?: string }
@@ -220,7 +224,9 @@ export type WebviewMessage =
 	| { readonly type: 'insertCode'; readonly code: string; readonly languageId?: string }
 	| { readonly type: 'applyCode'; readonly code: string; readonly path?: string }
 	| { readonly type: 'runInTerminal'; readonly command: string }
-	| { readonly type: 'pasteImage'; readonly dataUrl: string; readonly name?: string };
+	| { readonly type: 'pasteImage'; readonly dataUrl: string; readonly name?: string }
+	/** A file dropped from outside the app. The host saves a copy and answers with `fileDropped`. */
+	| { readonly type: 'dropFile'; readonly id: string; readonly name: string; readonly dataUrl: string };
 
 export interface SlashCommandInfo {
 	readonly name: string; // without the leading slash

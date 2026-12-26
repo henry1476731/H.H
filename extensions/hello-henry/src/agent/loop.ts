@@ -472,18 +472,28 @@ async function executeToolCall(p: LoopParams, c: PendingCall, recent: string[], 
 	const blocked = toolBlockedReason(p.mode, { name: c.name, readOnly: tool.readOnly }, args);
 	if (blocked) { return fail(blocked, `${c.name} blocked in ${p.mode} mode`); }
 
+	// A small model can get stuck making one call again and again. After three identical calls in a turn the next one is refused.
+	const sameKey = c.name + ' ' + JSON.stringify(args);
+	const seenCalls = repeats.get(p) ?? new Map<string, number>();
+	repeats.set(p, seenCalls);
+	const times = (seenCalls.get(sameKey) ?? 0) + 1;
+	seenCalls.set(sameKey, times);
+	if (times > 3 && tool.readOnly) { return fail(`You have made this exact ${c.name} call ${times} times in a row of work and it gives the same result. Stop repeating it: use what you have, try something different, or tell the user what is blocking you.`, `${c.name} repeated`); }
+
 	let part: ToolPart = toolPartBase(c, tool, args, 'running');
 	const isCommand = c.name === 'run_terminal_cmd';
 	const policy = p.settings.getPolicy();
 	const command = isCommand && typeof args.command === 'string' ? args.command : undefined;
-	// MCP tools and fetch_url reach outside the editor, and a URL can carry data out: ask unless the user chose Full access
-	const mcpAsk = (c.name.startsWith('mcp_') || c.name === 'fetch_url') && policy.autoRun !== 'always';
+	// MCP tools, fetch_url and web_search reach outside the editor, and a URL or a query can carry data out: ask unless
+	// the user chose Full access or already allowed this tool for the session
+	const mcpAsk = (c.name.startsWith('mcp_') || c.name === 'fetch_url' || c.name === 'web_search') && policy.autoRun !== 'always' && !policy.sessionAllow?.has('tool:' + c.name);
 	const agentSaysAsk = typeof args.requires_approval === 'boolean' ? args.requires_approval : undefined;
 	if ((command !== undefined && needsApproval(command, policy, agentSaysAsk)) || mcpAsk) {
 		part = {
 			...toolPartBase(c, tool, args, 'awaiting-approval'),
 			command: command !== undefined ? { text: command, cwd: typeof args.cwd === 'string' ? args.cwd : undefined, background: args.is_background === true } : undefined,
 			title: command !== undefined ? tool.title(args, 'awaiting-approval') : `Allow ${tool.title(args, 'running')}?`,
+			detail: command !== undefined ? undefined : typeof args.url === 'string' ? args.url : typeof args.query === 'string' ? args.query : undefined,
 		};
 		hooks.onToolPart(part);
 		const abortWait = new Promise<'skip'>(res => { if (signal.aborted) { res('skip'); } else { signal.addEventListener('abort', () => res('skip'), { once: true }); } });
@@ -496,15 +506,29 @@ async function executeToolCall(p: LoopParams, c: PendingCall, recent: string[], 
 			hooks.onToolPart({ ...part, status: 'rejected', title: safeTitle(tool, args, 'rejected') });
 			return { type: 'tool_result', toolUseId: c.id, content: 'The user declined to run this. Do not retry the same action; ask what they would prefer or take a different approach.', isError: true };
 		}
-		if (decision === 'allowAlways' && command !== undefined) { p.settings.addSessionAllow(suggestAllowPrefix(command)); }
+		if (decision === 'allowAlways') { p.settings.addSessionAllow(command !== undefined ? suggestAllowPrefix(command) : 'tool:' + c.name); }
 		part = { ...part, status: 'running', title: tool.title(args, 'running') };
 	}
 	hooks.onToolPart(part);
 
 	const started = Date.now();
 	let lastProgress = 0;
+	const running = part;
 	const ctx: ToolContext = {
 		...toolContext(p),
+		// A path outside the workspace asks in the chat, on this tool's own row, not in a system dialog.
+		confirmOutsideWorkspace: async (absPath: string, action: string): Promise<boolean> => {
+			if (await p.toolCtx.confirmOutsideWorkspace(absPath, action)) { return true; }
+			if (signal.aborted) { return false; }
+			const ask: ToolPart = { ...running, status: 'awaiting-approval', command: undefined, title: `Allow ${action} outside the workspace?`, detail: absPath };
+			hooks.onToolPart(ask);
+			const abortWait = new Promise<'skip'>(res => { if (signal.aborted) { res('skip'); } else { signal.addEventListener('abort', () => res('skip'), { once: true }); } });
+			const decision = await Promise.race([hooks.requestApproval(ask), abortWait]).catch((): 'skip' => 'skip');
+			hooks.onToolPart(running);
+			if (signal.aborted || decision === 'skip') { return false; }
+			if (decision === 'allowAlways') { p.toolCtx.allowOutsidePath?.(absPath, action); }
+			return true;
+		},
 		onProgress: (output: string) => {
 			const now = Date.now();
 			if (now - lastProgress > 100) { lastProgress = now; hooks.onToolPart({ ...part, output }); }
@@ -550,6 +574,9 @@ async function executeToolCall(p: LoopParams, c: PendingCall, recent: string[], 
 	});
 	return { type: 'tool_result', toolUseId: c.id, content, isError: res.isError || undefined, images };
 }
+
+/** Identical tool calls counted per agent run. */
+const repeats = new WeakMap<LoopParams, Map<string, number>>();
 
 function toolContext(p: LoopParams): ToolContext {
 	return { ...p.toolCtx, services: p.services, chatId: p.chatId, mode: p.mode, signal: p.signal };

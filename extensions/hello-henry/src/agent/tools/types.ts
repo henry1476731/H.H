@@ -23,8 +23,10 @@ export interface ToolContext {
 	readonly signal: AbortSignal;
 	/** Checkpoint of the user message this turn belongs to (undefined = capture disabled). */
 	readonly checkpointId?: string;
-	/** Ask the user before a mutating tool touches a path outside the workspace. */
+	/** Whether a tool may touch this path outside the workspace. The chat asks the user in place when it is not already allowed. */
 	confirmOutsideWorkspace(absPath: string, action: string): Promise<boolean>;
+	/** The user chose "Allow always" for a path outside the workspace: its folder stops asking for this session. */
+	allowOutsidePath?(absPath: string, action: string): void;
 	/** The agent changed a build or script file; commands that run it should ask again this turn. */
 	onBuildFileWrite?(): void;
 	getTodos(): TodoItem[];

@@ -856,7 +856,7 @@
 					},
 					"helloHenry.providers.ollama.numCtx": {
 						"type": "number",
-						"default": 16384,
+						"default": 65536,
 						"description": "Context length requested from Ollama (num_ctx). Ollama's own default is very small; larger values use more memory. 0 leaves it to the server."
 					},
 					"helloHenry.providers.lmstudio.baseUrl": {

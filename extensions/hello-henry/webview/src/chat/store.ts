@@ -261,6 +261,7 @@ function hostReducer(s: State, m: HostMessageExt): State {
 		case 'notice':
 			return { ...s, notice: m.notice };
 		case 'mentionResults':
+		case 'fileDropped':
 			return s; // consumed by the composer through a subscription
 	}
 }

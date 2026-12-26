@@ -78,7 +78,7 @@ export const CONFIG_DEFAULTS: ConfigValues = {
 	'models.enabled': [],
 	'models.custom': [],
 	'providers.ollama.baseUrl': 'http://localhost:11434',
-	'providers.ollama.numCtx': 16384,
+	'providers.ollama.numCtx': 65536,
 	'providers.lmstudio.baseUrl': 'http://localhost:1234/v1',
 	'providers.custom.baseUrl': '',
 	'providers.openai.baseUrl': '',

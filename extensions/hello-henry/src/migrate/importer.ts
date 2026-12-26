@@ -17,8 +17,6 @@ interface Source {
 	readonly extensionsDir: string;
 }
 
-const PROMPTED_KEY = 'helloHenry.import.prompted';
-const IGNORED_KEY = 'helloHenry.import.ignored';
 
 function appSupport(): string {
 	switch (process.platform) {
@@ -187,25 +185,4 @@ export function registerImporter(ctx: vscode.ExtensionContext): void {
 			await runImport(ctx, pick);
 		}
 	}));
-
-	// Offer until the user answers. Closing the window without answering asks again next time, up to three times.
-	if (!ctx.globalState.get<boolean>(PROMPTED_KEY)) {
-		void findSources().then(async sources => {
-			if (!sources.length) {
-				return;
-			}
-			const names = sources.map(s => s.label).join(' or ');
-			const choice = await vscode.window.showInformationMessage(`Bring your settings, keybindings and extensions over from ${names}?`, 'Import', 'Not now');
-			if (choice === undefined) {
-				const ignored = ctx.globalState.get<number>(IGNORED_KEY, 0) + 1;
-				await ctx.globalState.update(IGNORED_KEY, ignored);
-				if (ignored >= 3) { await ctx.globalState.update(PROMPTED_KEY, true); }
-				return;
-			}
-			await ctx.globalState.update(PROMPTED_KEY, true);
-			if (choice === 'Import') {
-				await vscode.commands.executeCommand('helloHenry.import');
-			}
-		});
-	}
 }

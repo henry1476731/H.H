@@ -233,6 +233,8 @@ const ToolRow = memo(function ToolRow({ part }: { readonly part: ToolPart }): Re
 const ApprovalCard = memo(function ApprovalCard({ part, chatId }: { readonly part: ToolPart; readonly chatId: string }): ReactElement {
 	const cmd = part.command;
 	const decide = (decision: 'run' | 'skip' | 'allowAlways'): void => post({ type: 'approveTool', chatId, toolCallId: part.id, decision });
+	// Stops every later question too: the same setting as "Full access" in the permission menu.
+	const approveEverything = (): void => { post({ type: 'setAutoRun', autoRun: 'always' }); decide('run'); };
 	return (
 		<div className="oc-approval" role="group" aria-label="Command awaiting approval">
 			<div className="oc-approval-head">
@@ -245,12 +247,16 @@ const ApprovalCard = memo(function ApprovalCard({ part, chatId }: { readonly par
 				<pre className="oc-approval-cmd"><span className="oc-prompt">$ </span>{cmd.text}</pre>
 			) : null}
 			{cmd?.cwd ? <div className="oc-approval-cwd">in {cmd.cwd}{cmd.background ? ' (background)' : ''}</div> : null}
+			{!cmd && part.detail ? <pre className="oc-approval-cmd">{part.detail}</pre> : null}
 			<div className="oc-approval-actions">
-				<button type="button" className="oc-btn is-primary" onClick={() => decide('run')}>Run</button>
+				<button type="button" className="oc-btn is-primary" onClick={() => decide('run')}>{cmd ? 'Run' : 'Allow'}</button>
 				<button type="button" className="oc-btn" onClick={() => decide('skip')}>Skip</button>
 				<span className="oc-spacer" />
-				<button type="button" className="oc-linkbtn" onClick={() => decide('allowAlways')} title="Always allow commands like this one">
+				<button type="button" className="oc-linkbtn" onClick={() => decide('allowAlways')} title={cmd ? 'Always allow commands like this one' : 'Stop asking about this for the rest of the session'}>
 					Allow always
+				</button>
+				<button type="button" className="oc-linkbtn" onClick={approveEverything} title="Run every command and tool without asking from now on. Change it back with the permission button under the message box.">
+					Auto-approve everything
 				</button>
 			</div>
 		</div>

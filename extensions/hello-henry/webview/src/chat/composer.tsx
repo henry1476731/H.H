@@ -5,7 +5,7 @@
 
 import {
 	useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
-	type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactElement,
+	type ClipboardEvent, type KeyboardEvent, type ReactElement,
 } from 'react';
 import type { Chat, ChatMode, ContextItem, ContextKind, ModelOption, SlashCommandInfo, UiSettings } from '../../../src/shared/protocol';
 import { Icon } from '../common/icons';
@@ -18,6 +18,55 @@ import { KIND_ICON, KIND_LABEL, MODE_META, MODE_ORDER, formatTokens, fuzzyScore,
 interface Category { readonly kind: ContextKind; readonly label: string; readonly hint: string }
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_FILE_BYTES = 30 * 1024 * 1024;
+const VIDEO_FRAMES = 6;
+const VIDEO_FRAME_EDGE = 768;
+
+function clock(seconds: number): string {
+	const s = Math.max(0, Math.round(seconds));
+	return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+/** Still frames spread evenly through a video, as JPEG data URLs. Models take pictures, not video. */
+async function videoFrames(file: File): Promise<{ time: number; dataUrl: string }[]> {
+	const url = URL.createObjectURL(file);
+	const video = document.createElement('video');
+	video.muted = true;
+	video.preload = 'auto';
+	const wait = (event: string): Promise<void> => new Promise((resolve, reject) => {
+		const timer = setTimeout(() => reject(new Error('timed out')), 15000);
+		video.addEventListener(event, () => { clearTimeout(timer); resolve(); }, { once: true });
+		video.addEventListener('error', () => { clearTimeout(timer); reject(new Error('this video format cannot be played here')); }, { once: true });
+	});
+	try {
+		const ready = wait('loadeddata');
+		video.src = url;
+		await ready;
+		const duration = Number.isFinite(video.duration) ? video.duration : 0;
+		if (!video.videoWidth) { throw new Error('this video format cannot be played here'); }
+		const scale = Math.min(1, VIDEO_FRAME_EDGE / Math.max(video.videoWidth, video.videoHeight));
+		const canvas = document.createElement('canvas');
+		canvas.width = Math.round(video.videoWidth * scale);
+		canvas.height = Math.round(video.videoHeight * scale);
+		const g = canvas.getContext('2d');
+		if (!g) { throw new Error('could not draw the video'); }
+		const count = duration > 1 ? VIDEO_FRAMES : 1;
+		const out: { time: number; dataUrl: string }[] = [];
+		for (let i = 0; i < count; i++) {
+			const time = duration * (i + 0.5) / count;
+			const seeked = wait('seeked');
+			video.currentTime = time;
+			await seeked;
+			g.drawImage(video, 0, 0, canvas.width, canvas.height);
+			out.push({ time, dataUrl: canvas.toDataURL('image/jpeg', 0.8) });
+		}
+		return out;
+	} finally {
+		video.removeAttribute('src');
+		video.load();
+		URL.revokeObjectURL(url);
+	}
+}
 
 const CATEGORIES: Category[] = [
 	{ kind: 'file', label: 'Files', hint: 'Search the workspace' },
@@ -94,6 +143,15 @@ export function Composer({ chat, models, settings, mode, modelId, text, contexts
 	const [dragging, setDragging] = useState(false);
 	const [imageNote, setImageNote] = useState<string | undefined>(undefined);
 	const reqId = useRef(0);
+	// Dropped files are read one after another in the background, so additions go through a ref to the latest list.
+	const latest = useRef(contexts);
+	latest.current = contexts;
+	const addContexts = (items: ContextItem[]): void => {
+		const next = [...latest.current, ...items.filter(a => !latest.current.some(c => c.id === a.id))];
+		latest.current = next;
+		onContexts(next);
+	};
+	const pendingDrops = useRef(new Map<string, string>());
 	useEffect(() => {
 		if (!imageNote) { return; }
 		const t = setTimeout(() => setImageNote(undefined), 4000);
@@ -155,6 +213,13 @@ export function Composer({ chat, models, settings, mode, modelId, text, contexts
 		if (m.type === 'mentionResults' && m.requestId === reqId.current) {
 			setItems(m.items);
 			setIndex(0);
+		}
+		if (m.type === 'fileDropped') {
+			const name = pendingDrops.current.get(m.id);
+			pendingDrops.current.delete(m.id);
+			if (name === undefined) { return; }
+			if (m.uri) { addContexts([{ id: 'drop:' + m.uri, kind: 'file', label: name, uri: m.uri }]); }
+			else { setImageNote(`${name} could not be added: ${m.error ?? 'unknown error'}.`); }
 		}
 	}), []);
 
@@ -301,26 +366,58 @@ export function Composer({ chat, models, settings, mode, modelId, text, contexts
 			const dataUrl = String(reader.result);
 			const name = file.name && file.name !== 'image.png' ? file.name : 'Pasted image';
 			post({ type: 'pasteImage', dataUrl, name });
-			onContexts([...contexts, { id: localId('img'), kind: 'image', label: name, content: dataUrl }]);
+			addContexts([{ id: localId('img'), kind: 'image', label: name, content: dataUrl }]);
 		};
 		reader.readAsDataURL(file);
 	};
 
-	const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>): void => {
-		const files = [...e.clipboardData.files].filter(f => f.type.startsWith('image/'));
-		if (files.length) {
-			e.preventDefault();
-			files.forEach(addImageFile);
+	const addVideoFile = (file: File): void => {
+		setImageNote(`Reading ${file.name}...`);
+		videoFrames(file).then(frames => {
+			addContexts(frames.map(f => ({ id: localId('img'), kind: 'image' as const, label: `${file.name} ${clock(f.time)}`, content: f.dataUrl })));
+			setImageNote(`Added ${frames.length} still frames from ${file.name}. The sound is not included.`);
+		}, (e: unknown) => setImageNote(`${file.name} was not added: ${e instanceof Error ? e.message : String(e)}.`));
+	};
+
+	const addOtherFile = (file: File): void => {
+		if (file.size > MAX_FILE_BYTES) {
+			setImageNote(`${file.name} is over 30 MB and was not added.`);
+			return;
+		}
+		const reader = new FileReader();
+		reader.onload = () => {
+			const id = localId('drop');
+			pendingDrops.current.set(id, file.name);
+			post({ type: 'dropFile', id, name: file.name, dataUrl: String(reader.result) });
+		};
+		reader.onerror = () => setImageNote(`${file.name} could not be read. Folders cannot be dropped from outside the app.`);
+		reader.readAsDataURL(file);
+	};
+
+	const addFiles = (files: File[]): void => {
+		for (const file of files) {
+			if (file.type.startsWith('image/') && !/svg/.test(file.type)) { addImageFile(file); }
+			else if (file.type.startsWith('video/')) { addVideoFile(file); }
+			else { addOtherFile(file); }
 		}
 	};
 
-	const onDrop = (e: DragEvent<HTMLDivElement>): void => {
+	const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>): void => {
+		const files = [...e.clipboardData.files];
+		if (files.length) {
+			e.preventDefault();
+			addFiles(files);
+		}
+	};
+
+	const onDrop = (e: globalThis.DragEvent): void => {
 		setDragging(false);
-		const files = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/'));
+		if (!e.dataTransfer) { return; }
+		const files = [...e.dataTransfer.files];
 		const uriList = e.dataTransfer.getData('text/uri-list');
 		if (files.length) {
 			e.preventDefault();
-			files.forEach(addImageFile);
+			addFiles(files);
 		} else if (uriList) {
 			e.preventDefault();
 			const added: ContextItem[] = [];
@@ -332,9 +429,35 @@ export function Composer({ chat, models, settings, mode, modelId, text, contexts
 				try { label = decodeURIComponent(tail); } catch { /* malformed escape: show it as written */ }
 				added.push({ id: 'drop:' + u, kind: /\/$/.test(u) ? 'folder' : 'file', label, uri: u });
 			}
-			if (added.length) { onContexts([...contexts, ...added.filter(a => !contexts.some(c => c.id === a.id))]); }
+			if (added.length) { addContexts(added); }
 		}
 	};
+	// The whole chat panel takes drops, not just the input box.
+	const dropRef = useRef(onDrop);
+	dropRef.current = onDrop;
+	useEffect(() => {
+		// The app's own listeners on this window report a file drag to the main window, which then covers this
+		// page and takes the drop itself (opening the file in the editor). Claiming the drag in the capture
+		// phase and stopping it there keeps files dragged in from outside for the chat.
+		const claim = (e: globalThis.DragEvent): void => {
+			if (!e.dataTransfer?.types.length) { return; }
+			e.preventDefault();
+			if (e.dataTransfer.types.includes('Files')) { e.stopPropagation(); }
+			setDragging(true);
+		};
+		const leave = (e: globalThis.DragEvent): void => { if (!e.relatedTarget) { setDragging(false); } };
+		const drop = (e: globalThis.DragEvent): void => dropRef.current(e);
+		window.addEventListener('dragenter', claim, true);
+		window.addEventListener('dragover', claim, true);
+		window.addEventListener('dragleave', leave);
+		window.addEventListener('drop', drop);
+		return () => {
+			window.removeEventListener('dragenter', claim, true);
+			window.removeEventListener('dragover', claim, true);
+			window.removeEventListener('dragleave', leave);
+			window.removeEventListener('drop', drop);
+		};
+	}, []);
 
 	const placeholder = running ? 'Queue a follow-up' : MODE_META[mode].placeholder;
 	const suggest = mode !== 'help' && activeFile && !suggestDismissed && !contexts.some(c => c.uri === activeFile.uri && c.kind === activeFile.kind) ? activeFile : null;
@@ -352,11 +475,8 @@ export function Composer({ chat, models, settings, mode, modelId, text, contexts
 			) : null}
 			<div
 				className={'oc-composer is-' + mode + (dragging ? ' is-dragging' : '')}
-				onDragOver={e => { if (e.dataTransfer.types.length) { e.preventDefault(); setDragging(true); } }}
-				onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { setDragging(false); } }}
-				onDrop={onDrop}
 			>
-				{dragging ? <div className="oc-drop-hint" aria-hidden="true"><Icon name="plus" size={13} /> Drop to add as context</div> : null}
+				{dragging ? <div className="oc-drop-hint" aria-hidden="true"><Icon name="plus" size={13} /> Drop images, files or videos here</div> : null}
 				{popupOpen ? (
 					<div className="oc-popup" ref={popupRef} role="listbox" aria-label={mention ? 'Add context' : 'Commands'}>
 						{mention ? (
@@ -431,7 +551,7 @@ export function Composer({ chat, models, settings, mode, modelId, text, contexts
 					<ModelMenu models={models} modelId={modelId} onSelect={onModel} onConnect={onConnect} />
 					<span className="oc-spacer" />
 					{mode === 'help' ? null : <EffortMenu effort={settings.effort} model={models.find(m => m.id === modelId)} />}
-					{mode === 'agent' || mode === 'debug' ? <PermissionMenu autoRun={settings.autoRun} modelId={modelId} /> : null}
+					{mode !== 'help' ? <PermissionMenu autoRun={settings.autoRun} modelId={modelId} /> : null}
 					{chat.contextUsage && mode !== 'help' ? <ContextRing usage={chat.contextUsage} /> : null}
 					{mode === 'help' ? null : (
 						<button

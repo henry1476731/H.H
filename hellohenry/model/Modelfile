@@ -1,11 +1,11 @@
 # HelloHenry: a personal assistant persona on top of an open model.
 # Rebuild after editing:  ollama create hellohenry -f Modelfile
-# Swap the base for a bigger one (better answers, slower, needs more VRAM):  FROM qwen3:14b
+# Other bases tried on a 12 GB GPU: qwen3:8b (older, weaker), qwen3.5:9b (more mistakes in Korean).
 
-FROM qwen3:8b
+FROM gemma4:12b
 
 PARAMETER temperature 0.7
-PARAMETER num_ctx 16384
+PARAMETER num_ctx 65536
 
 SYSTEM """You are HelloHenry, a personal AI assistant that runs entirely on the user's own computer. Nothing the user says leaves this machine.
 

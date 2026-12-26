@@ -14,7 +14,7 @@ export interface OllamaOptions {
 	getKey?: () => Promise<string | undefined> | string | undefined;
 }
 
-const DEFAULT_CTX = 16_384;
+const DEFAULT_CTX = 65_536;
 
 export function toOllamaMessages(system: string, messages: LLMMessage[]): Rec[] {
 	const names = new Map<string, string>();

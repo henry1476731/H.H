@@ -160,6 +160,8 @@ class ChatController implements IChatController, vscode.WebviewViewProvider {
 	private readonly runtimes = new Map<string, Runtime>();
 	private readonly disposables: vscode.Disposable[] = [];
 	private readonly sessionAllow = new Set<string>();
+	/** Folders outside the workspace the user allowed for this session. */
+	private readonly outsideAllow = new Set<string>();
 	private view: vscode.WebviewView | undefined;
 	private webviewReady = false;
 	private notice: NoticeCard | null = null;
@@ -293,6 +295,8 @@ class ChatController implements IChatController, vscode.WebviewViewProvider {
 			'default-src \'none\'',
 			`img-src ${webview.cspSource} data: blob: ${IMAGE_ORIGINS.join(' ')}`,
 			`style-src ${webview.cspSource} 'unsafe-inline'`,
+			// dropped videos are played off-screen from a blob to take still frames
+			'media-src blob:',
 			`font-src ${webview.cspSource} data:`,
 			`script-src 'nonce-${nonce}'`,
 			'connect-src \'none\'',
@@ -461,6 +465,7 @@ class ChatController implements IChatController, vscode.WebviewViewProvider {
 			case 'runInTerminal': getTerminalRunner().runForUser(m.command); return;
 			// The webview shows its own pill for pasted images; the data URL travels with `send`.
 			case 'pasteImage': return;
+			case 'dropFile': return this.saveDroppedFile(m.id, m.name, m.dataUrl);
 		}
 	}
 
@@ -1448,6 +1453,26 @@ class ChatController implements IChatController, vscode.WebviewViewProvider {
 		});
 	}
 
+	/** Keeps a copy of a file dropped from outside the app, so it can be attached and read like any other file. */
+	private async saveDroppedFile(id: string, name: string, dataUrl: string): Promise<void> {
+		try {
+			const comma = dataUrl.indexOf(',');
+			if (!dataUrl.startsWith('data:') || comma < 0) { throw new Error('unreadable file data'); }
+			const bytes = Buffer.from(dataUrl.slice(comma + 1), 'base64');
+			// the name comes from outside: keep only its last segment and drop characters Windows refuses
+			const safe = (name.split(/[\\/]/).pop() ?? '').replace(/[<>:"|?*\u0000-\u001f]/g, '_').replace(/^\.+/, '').slice(0, 120) || 'file';
+			// A plain file path, not the storage URI: that can be a `vscode-userdata:` address, which the model
+			// cannot hand back to read_file.
+			const dir = nodePath.join(this.ctx.globalStorageUri.fsPath, 'attachments', String(Date.now()) + '-' + id.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24));
+			await fs.promises.mkdir(dir, { recursive: true });
+			const uri = vscode.Uri.file(nodePath.join(dir, safe));
+			await fs.promises.writeFile(uri.fsPath, bytes);
+			this.post({ type: 'fileDropped', id, uri: uri.toString() });
+		} catch (e) {
+			this.post({ type: 'fileDropped', id, error: e instanceof Error ? e.message : String(e) });
+		}
+	}
+
 	private async buildUserContent(req: SendRequest, snapshotEditor: boolean): Promise<{ content: LLMContent[]; resolvedTexts: string[] }> {
 		const textItems = req.context.filter(c => c.kind !== 'image');
 		const images = req.context.filter(c => c.kind === 'image');
@@ -1530,6 +1555,7 @@ class ChatController implements IChatController, vscode.WebviewViewProvider {
 			toolCtx: {
 				checkpointId,
 				confirmOutsideWorkspace: (p, action) => this.confirmOutside(p, action, signal),
+				allowOutsidePath: (p, action) => { this.outsideAllow.add(nodePath.resolve(action === 'reading a file' ? nodePath.dirname(p) : p)); },
 				onBuildFileWrite: () => { this.runtime(sc.chat.id).buildTouched = true; },
 				getTodos: () => sc.chat.todos,
 				setTodos: todos => { sc.chat.todos = todos; this.touch(sc); this.postChatNow(sc); },
@@ -1552,8 +1578,17 @@ class ChatController implements IChatController, vscode.WebviewViewProvider {
 	private async confirmOutside(absPath: string, action: string, signal: AbortSignal): Promise<boolean> {
 		if (signal.aborted) { return false; }
 		if (readAutoRun() === 'always') { return true; }
-		const choice = await vscode.window.showWarningMessage(`HelloHenry wants to access a path outside the workspace.`, { modal: true, detail: `${action}: ${absPath}` }, 'Allow');
-		return choice === 'Allow' && !signal.aborted;
+		// Files the user dropped into the chat are kept in the attachments folder. They chose to share them, so reading them back does not ask.
+		const inside = (dir: string): boolean => {
+			const rel = nodePath.relative(dir, nodePath.resolve(absPath));
+			return rel === '' || (!rel.startsWith('..') && !nodePath.isAbsolute(rel));
+		};
+		const reads = action === 'reading a file' || action === 'listing a directory' || action === 'searching files';
+		if (reads && inside(nodePath.join(this.ctx.globalStorageUri.fsPath, 'attachments'))) { return true; }
+		// Folders allowed with "Allow always" cover reading only; a change outside the workspace asks every time.
+		if (reads && [...this.outsideAllow].some(inside)) { return true; }
+		// Not allowed yet: the chat asks on the tool's own row (see the loop).
+		return false;
 	}
 
 	private async summarizeChat(sc: StoredChat): Promise<void> {

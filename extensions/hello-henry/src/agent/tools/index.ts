@@ -14,6 +14,7 @@ import { deleteFile } from './delete_file';
 import { editFile } from './edit_file';
 import { fetchRules } from './fetch_rules';
 import { fetchUrl } from './fetch_url';
+import { webSearch } from './web_search';
 import { globFileSearch } from './glob_file_search';
 import { grep } from './grep';
 import { listDir } from './list_dir';
@@ -27,7 +28,7 @@ export type { ToolContext, ToolDef, ToolResult } from './types';
 
 export const BUILTIN_TOOLS: readonly ToolDef[] = [
 	readFile, listDir, globFileSearch, grep, codebaseSearch, editFile, writeFile, deleteFile,
-	runTerminalCmd, readLints, todoWrite, fetchUrl, fetchRules,
+	runTerminalCmd, readLints, todoWrite, fetchUrl, webSearch, fetchRules,
 ];
 
 export const MCP_PREFIX = 'mcp_';

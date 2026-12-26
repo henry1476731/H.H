@@ -170,7 +170,7 @@ class ProviderRegistry implements IProviderRegistry, vscode.Disposable {
 	getProvider(id: ProviderId): LLMProvider {
 		let a = this.adapters.get(id);
 		if (!a) {
-			a = createAdapter(id, { getKey: () => this.keyFor(id), baseUrl: this.baseUrl(id), numCtx: () => this.cfg('providers.ollama.numCtx', 16384) });
+			a = createAdapter(id, { getKey: () => this.keyFor(id), baseUrl: this.baseUrl(id), numCtx: () => this.cfg('providers.ollama.numCtx', 65536) });
 			this.adapters.set(id, a);
 		}
 		return a;

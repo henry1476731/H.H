@@ -65,7 +65,7 @@ export function budget(hw: Hardware): Budget {
 	return { gb: Math.min(hw.memGB * 0.5, 8), speed: 'slow', summary: `${round(hw.memGB)} GB memory, no supported graphics card: models run on the processor, slower` };
 }
 
-/** Memory a model takes once loaded: the weights plus the conversation it keeps in memory (16k tokens). */
+/** Memory a model takes once loaded: the weights plus the conversation it keeps in memory. */
 export function needGB(m: LocalModel): number {
 	return m.sizeGB * 1.05 + 1.5;
 }

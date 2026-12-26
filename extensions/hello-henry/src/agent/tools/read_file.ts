@@ -7,23 +7,25 @@ import * as nodePath from 'path';
 import { MAX_FILE_LINES, numberLines } from '../../context/mentions';
 import { baseName, num, str, type ToolDef } from './types';
 import { exists, msg, readDocumentText, resolveForRead, toDisplayPath } from './fsutil';
+import { MAX_OFFICE_BYTES, OFFICE_TEXT } from './officeText';
 
 const IMAGES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp' };
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
-interface Args { path?: string; offset?: number; limit?: number }
+interface Args { path?: string; offset?: number; limit?: number; sheet?: string }
 
 export const readFile: ToolDef<Args> = {
 	readOnly: true,
 	schema: {
 		name: 'read_file',
-		description: `Read a file. Output lines are prefixed "N|" (not part of the file). Reads up to ${MAX_FILE_LINES} lines; use offset/limit for large files. Image files are returned as images. Prefer reading whole small files over many small reads.`,
+		description: `Read a file. Output lines are prefixed "N|" (not part of the file). Reads up to ${MAX_FILE_LINES} lines; use offset/limit for large files. Image files are returned as images. Excel (.xlsx) and Word (.docx) files are returned as text: every sheet's cells, every paragraph. A large workbook comes back as an outline; pass sheet to read one sheet in full. Prefer reading whole small files over many small reads.`,
 		parameters: {
 			type: 'object',
 			properties: {
 				path: { type: 'string', description: 'Workspace-relative or absolute path.' },
 				offset: { type: 'integer', description: '1-based line to start from.' },
 				limit: { type: 'integer', description: `Number of lines to read (max ${MAX_FILE_LINES}).` },
+				sheet: { type: 'string', description: 'Excel only: name of the one sheet to read.' },
 			},
 			required: ['path'],
 		},
@@ -44,9 +46,17 @@ export const readFile: ToolDef<Args> = {
 				if (bytes.byteLength > MAX_IMAGE_BYTES) { return { content: `Image too large (${Math.round(bytes.byteLength / 1024)} KB, limit 5 MB).`, isError: true }; }
 				return { content: `Image ${toDisplayPath(uri)} (${mediaType}, ${Math.round(bytes.byteLength / 1024)} KB) attached.`, images: [{ mediaType, data: Buffer.from(bytes).toString('base64') }] };
 			}
-			const text = await readDocumentText(uri);
-			if (text === undefined) { return { content: `Could not read ${p}`, isError: true }; }
-			if (text.slice(0, 8000).includes('\u0000')) { return { content: `${p} looks like a binary file; not shown.`, isError: true }; }
+			const office = OFFICE_TEXT[nodePath.extname(uri.path).toLowerCase()];
+			let text: string | undefined;
+			if (office) {
+				const bytes = await vscode.workspace.fs.readFile(uri);
+				if (bytes.byteLength > MAX_OFFICE_BYTES) { return { content: `${p} is too large to read (${Math.round(bytes.byteLength / 1024 / 1024)} MB, limit 30 MB).`, isError: true }; }
+				text = office(bytes, str(args.sheet));
+			} else {
+				text = await readDocumentText(uri);
+				if (text === undefined) { return { content: `Could not read ${p}`, isError: true }; }
+				if (text.slice(0, 8000).includes('\u0000')) { return { content: `${p} looks like a binary file; not shown.`, isError: true }; }
+			}
 			if (text === '') { return { content: `${p} is empty.` }; }
 			const lines = text.split(/\r?\n/);
 			if (lines.length > 1 && lines[lines.length - 1] === '') { lines.pop(); }

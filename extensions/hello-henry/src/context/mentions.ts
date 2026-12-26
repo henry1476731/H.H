@@ -13,6 +13,7 @@ import { htmlToText, stripAnsi } from './html';
 import { safeFetch } from './safeFetch';
 import { primaryRoot, toDisplayPath } from './paths';
 import type { RulesStore } from './rules';
+import { MAX_OFFICE_BYTES, OFFICE_TEXT } from '../agent/tools/officeText';
 
 const MAX_READ_BYTES = 4 * 1024 * 1024;
 const HEAD_BYTES = 1024 * 1024;
@@ -318,13 +319,27 @@ export class Mentions {
 	}
 
 	async fileText(uri: vscode.Uri, range?: { startLine: number; endLine: number }): Promise<string> {
-		const text = await readDocumentText(uri);
 		const rel = toDisplayPath(uri);
+		const ext = nodePath.extname(uri.path).toLowerCase();
+		const office = OFFICE_TEXT[ext];
+		let text: string | undefined;
+		if (office) {
+			try {
+				const bytes = await vscode.workspace.fs.readFile(uri);
+				if (bytes.byteLength > MAX_OFFICE_BYTES) { return `[File ${rel} is too large to attach (limit 30 MB)]`; }
+				text = office(bytes);
+			} catch (e) {
+				return `[File ${rel} could not be read: ${e instanceof Error ? e.message : String(e)}]`;
+			}
+		} else {
+			text = await readDocumentText(uri);
+		}
 		if (text === undefined) {
 			return `[File ${rel} could not be read]`;
 		}
 		if (text.includes('\u0000')) {
-			return `[File ${rel} is binary]`;
+			const where = uri.scheme === 'file' ? uri.fsPath : rel;
+			return `[Attached file ${where} is a ${ext || 'binary'} file whose contents are not shown here. Call fetch_rules for a skill that reads this kind of file, then use its full path.]`;
 		}
 		const lines = text.split(/\r?\n/);
 		const start = Math.max(1, range?.startLine ?? 1);
