@@ -1,0 +1,47 @@
+{
+	"commands": [
+		{ "command": "helloHenry.tab.toggle", "title": "Toggle Tab Completion", "category": "HelloHenry" },
+		{ "command": "helloHenry.tab.showLog", "title": "Show Tab Log", "category": "HelloHenry" },
+		{ "command": "helloHenry.tab.trigger", "title": "Trigger Tab Suggestion", "category": "HelloHenry" },
+		{ "command": "helloHenry.inline.openFallback", "title": "Edit Selection with AI (Quick Input)", "category": "HelloHenry" },
+		{ "command": "helloHenry.terminal.cmdK", "title": "Generate Terminal Command", "category": "HelloHenry" },
+		{ "command": "helloHenry.scm.generateCommitMessage", "title": "Generate Commit Message", "category": "HelloHenry", "icon": "$(sparkle)" }
+	],
+	"keybindings": [
+		{ "command": "helloHenry.terminal.cmdK", "key": "ctrl+k", "mac": "cmd+k", "when": "terminalFocus" },
+		{ "command": "workbench.action.terminal.clear", "key": "ctrl+shift+k", "mac": "cmd+shift+k", "when": "terminalFocus" }
+	],
+	"menus": {
+		"scm/inputBox": [
+			{ "command": "helloHenry.scm.generateCommitMessage", "when": "scmProvider == git" }
+		],
+		"scm/title": [
+			{ "command": "helloHenry.scm.generateCommitMessage", "when": "scmProvider == git", "group": "navigation" }
+		]
+	},
+	"configuration": {
+		"title": "HelloHenry: Tab",
+		"properties": {
+			"helloHenry.tab.enabled": {
+				"type": "boolean", "default": true,
+				"markdownDescription": "Enable Tab completions (ghost text over several lines as you type)."
+			},
+			"helloHenry.tab.debounceMs": {
+				"type": "number", "default": 75, "minimum": 0, "maximum": 2000,
+				"markdownDescription": "Wait this long after the last keystroke before asking the model. Lower is faster but sends more requests."
+			},
+			"helloHenry.tab.maxLines": {
+				"type": "number", "default": 10, "minimum": 1, "maximum": 60,
+				"markdownDescription": "Maximum lines in one Tab suggestion."
+			},
+			"helloHenry.tab.disabledLanguages": {
+				"type": "array", "items": { "type": "string" }, "default": ["plaintext", "scminput"],
+				"markdownDescription": "Language ids where Tab is off."
+			},
+			"helloHenry.tab.nextEdit": {
+				"type": "boolean", "default": false,
+				"markdownDescription": "Experimental. After you accept a suggestion, ask the inline model whether a related edit is needed further down the file and offer it (needs the `inlineCompletionsAdditions` proposal)."
+			}
+		}
+	}
+}

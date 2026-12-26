@@ -1,0 +1,30 @@
+{
+	"name": "theme-hello-henry",
+	"displayName": "HelloHenry Themes",
+	"description": "The default HelloHenry dark and light themes.",
+	"version": "1.0.0",
+	"publisher": "hello-henry",
+	"license": "MIT",
+	"engines": {
+		"vscode": "*"
+	},
+	"categories": [
+		"Themes"
+	],
+	"contributes": {
+		"themes": [
+			{
+				"id": "HelloHenry Dark",
+				"label": "HelloHenry Dark",
+				"uiTheme": "vs-dark",
+				"path": "./themes/hello-henry-dark.json"
+			},
+			{
+				"id": "HelloHenry Light",
+				"label": "HelloHenry Light",
+				"uiTheme": "vs",
+				"path": "./themes/hello-henry-light.json"
+			}
+		]
+	}
+}

@@ -1,0 +1,17 @@
+{
+	"commands": [
+		{
+			"command": "helloHenry.settings.open",
+			"title": "Open Settings",
+			"category": "HelloHenry",
+			"icon": "$(gear)"
+		}
+	],
+	"keybindings": [
+		{
+			"command": "helloHenry.settings.open",
+			"key": "ctrl+shift+j",
+			"mac": "cmd+shift+j"
+		}
+	]
+}

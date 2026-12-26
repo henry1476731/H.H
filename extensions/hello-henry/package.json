@@ -1,0 +1,949 @@
+{
+	"name": "hello-henry",
+	"displayName": "HelloHenry",
+	"description": "Agent, Tab, inline edit and chat for HelloHenry.",
+	"version": "0.1.10",
+	"publisher": "hello-henry",
+	"license": "MIT",
+	"private": true,
+	"engines": {
+		"vscode": "^1.100.0"
+	},
+	"main": "./dist/extension.js",
+	"activationEvents": [
+		"onStartupFinished"
+	],
+	"extensionKind": [
+		"workspace",
+		"ui"
+	],
+	"capabilities": {
+		"untrustedWorkspaces": {
+			"supported": "limited",
+			"description": "In Restricted Mode, project MCP servers do not start and settings that change where requests go or what runs without asking are ignored.",
+			"restrictedConfigurations": [
+				"helloHenry.agent.autoRun",
+				"helloHenry.agent.commandAllowlist",
+				"helloHenry.agent.commandDenylist",
+				"helloHenry.cli.paths",
+				"helloHenry.cli.claudeCode.extraArgs",
+				"helloHenry.cli.codex.extraArgs",
+				"helloHenry.cli.grok.extraArgs",
+				"helloHenry.cli.gemini.extraArgs",
+				"helloHenry.cli.opencode.extraArgs",
+				"helloHenry.providers.ollama.baseUrl",
+				"helloHenry.providers.lmstudio.baseUrl",
+				"helloHenry.providers.custom.baseUrl",
+				"helloHenry.providers.openai.baseUrl",
+				"helloHenry.models.custom"
+			]
+		},
+		"virtualWorkspaces": false
+	},
+	"enabledApiProposals": [
+		"contribSourceControlInputBoxMenu",
+		"inlineCompletionsAdditions"
+	],
+	"contributes": {
+		"commands": [
+			{
+				"command": "helloHenry.chat.open",
+				"title": "Focus Chat / Add Selection to Chat",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.chat.newChat",
+				"title": "New Chat",
+				"category": "HelloHenry",
+				"icon": "$(add)"
+			},
+			{
+				"command": "helloHenry.chat.addSelectionToNewChat",
+				"title": "Add Selection to New Chat",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.chat.toggle",
+				"title": "Toggle Chat Sidebar",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.chat.history",
+				"title": "Show Chat History",
+				"category": "HelloHenry",
+				"icon": "$(history)"
+			},
+			{
+				"command": "helloHenry.chat.stop",
+				"title": "Stop Chat Generation",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.chat.openSettings",
+				"title": "Open Chat Settings",
+				"category": "HelloHenry",
+				"icon": "$(gear)"
+			},
+			{
+				"command": "helloHenry.chat.addFileToChat",
+				"title": "Add to Chat",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.chat.addTerminalSelection",
+				"title": "Add Terminal Selection to Chat",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.chat.fixWithAgent",
+				"title": "Fix with HelloHenry",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.chat.explainSelection",
+				"title": "Explain Selection",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.chat.startTask",
+				"title": "Start a Task in a New Chat",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.freeModels.open",
+				"title": "Get Free Models",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.localModels.open",
+				"title": "Run a Model on This Computer",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.help.open",
+				"title": "Get Help",
+				"category": "HelloHenry",
+				"icon": "$(question)"
+			},
+			{
+				"command": "helloHenry.help.leave",
+				"title": "Leave Help",
+				"category": "HelloHenry",
+				"icon": "$(question)",
+				"enablement": "helloHenry.helpActive"
+			},
+			{
+				"command": "helloHenry.diff.acceptHunk",
+				"title": "Keep Change",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.diff.rejectHunk",
+				"title": "Undo Change",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.diff.acceptFile",
+				"title": "Keep File",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.diff.rejectFile",
+				"title": "Undo File",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.diff.acceptAll",
+				"title": "Keep All Changes",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.diff.rejectAll",
+				"title": "Undo All Changes",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.diff.openDiff",
+				"title": "Open Diff for Current File",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.diff.nextFile",
+				"title": "Next File With Changes",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.diff.prevFile",
+				"title": "Previous File With Changes",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.diff.nextHunk",
+				"title": "Next Change",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.diff.prevHunk",
+				"title": "Previous Change",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.mcp.reload",
+				"title": "Reload MCP Servers",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.mcp.openUserConfig",
+				"title": "Open User MCP Config",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.mcp.openWorkspaceConfig",
+				"title": "Open Workspace MCP Config",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.index.rebuild",
+				"title": "Rebuild Codebase Index",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.index.clear",
+				"title": "Clear Codebase Index",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.import",
+				"title": "Import Settings and Extensions from Cursor or VS Code",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.providers.setKey",
+				"title": "Set API Key",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.providers.verify",
+				"title": "Verify Provider Connection",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.settings.open",
+				"title": "Open Settings",
+				"category": "HelloHenry",
+				"icon": "$(gear)"
+			},
+			{
+				"command": "helloHenry.tab.toggle",
+				"title": "Toggle Tab Completion",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.tab.showLog",
+				"title": "Show Tab Log",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.tab.trigger",
+				"title": "Trigger Tab Suggestion",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.inline.openFallback",
+				"title": "Edit Selection with AI (Quick Input)",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.terminal.cmdK",
+				"title": "Generate Terminal Command",
+				"category": "HelloHenry"
+			},
+			{
+				"command": "helloHenry.scm.generateCommitMessage",
+				"title": "Generate Commit Message",
+				"category": "HelloHenry",
+				"icon": "$(sparkle)"
+			},
+			{
+				"command": "helloHenry.setEffort",
+				"title": "Set Thinking Effort",
+				"category": "HelloHenry"
+			}
+		],
+		"keybindings": [
+			{
+				"command": "helloHenry.chat.open",
+				"key": "ctrl+l",
+				"mac": "cmd+l"
+			},
+			{
+				"command": "helloHenry.chat.open",
+				"key": "ctrl+i",
+				"mac": "cmd+i"
+			},
+			{
+				"command": "helloHenry.chat.addSelectionToNewChat",
+				"key": "ctrl+shift+l",
+				"mac": "cmd+shift+l"
+			},
+			{
+				"command": "helloHenry.chat.toggle",
+				"key": "ctrl+alt+b",
+				"mac": "cmd+alt+b"
+			},
+			{
+				"command": "helloHenry.chat.newChat",
+				"key": "ctrl+n",
+				"mac": "cmd+n",
+				"when": "helloHenry.chatFocused"
+			},
+			{
+				"command": "helloHenry.chat.newChat",
+				"key": "ctrl+t",
+				"mac": "cmd+t",
+				"when": "helloHenry.chatFocused"
+			},
+			{
+				"command": "helloHenry.chat.history",
+				"key": "ctrl+alt+'",
+				"mac": "cmd+alt+'"
+			},
+			{
+				"command": "helloHenry.chat.stop",
+				"key": "ctrl+shift+backspace",
+				"mac": "cmd+shift+backspace",
+				"when": "helloHenry.chatFocused"
+			},
+			{
+				"command": "helloHenry.diff.acceptHunk",
+				"key": "ctrl+y",
+				"mac": "cmd+y",
+				"when": "helloHenry.diff.cursorInHunk && editorTextFocus"
+			},
+			{
+				"command": "helloHenry.diff.rejectHunk",
+				"key": "ctrl+n",
+				"mac": "cmd+n",
+				"when": "helloHenry.diff.cursorInHunk && editorTextFocus"
+			},
+			{
+				"command": "helloHenry.diff.acceptFile",
+				"key": "ctrl+enter",
+				"mac": "cmd+enter",
+				"when": "helloHenry.diff.fileHasPending && editorTextFocus && !helloHenry.inline.active"
+			},
+			{
+				"command": "helloHenry.diff.rejectFile",
+				"key": "ctrl+backspace",
+				"mac": "cmd+backspace",
+				"when": "helloHenry.diff.fileHasPending && editorTextFocus && !helloHenry.inline.active"
+			},
+			{
+				"command": "helloHenry.diff.nextHunk",
+				"key": "alt+j",
+				"when": "helloHenry.diff.hasPending && editorTextFocus"
+			},
+			{
+				"command": "helloHenry.diff.prevHunk",
+				"key": "alt+k",
+				"when": "helloHenry.diff.hasPending && editorTextFocus"
+			},
+			{
+				"command": "helloHenry.diff.nextFile",
+				"key": "alt+l",
+				"when": "helloHenry.diff.hasPending && editorTextFocus"
+			},
+			{
+				"command": "helloHenry.diff.prevFile",
+				"key": "alt+h",
+				"when": "helloHenry.diff.hasPending && editorTextFocus"
+			},
+			{
+				"command": "helloHenry.diff.rejectAll",
+				"key": "ctrl+shift+backspace",
+				"mac": "cmd+shift+backspace",
+				"when": "helloHenry.diff.hasPending && editorTextFocus && !helloHenry.inline.active"
+			},
+			{
+				"command": "helloHenry.settings.open",
+				"key": "ctrl+shift+j",
+				"mac": "cmd+shift+j"
+			},
+			{
+				"command": "helloHenry.terminal.cmdK",
+				"key": "ctrl+k",
+				"mac": "cmd+k",
+				"when": "terminalFocus"
+			},
+			{
+				"command": "workbench.action.terminal.clear",
+				"key": "ctrl+shift+k",
+				"mac": "cmd+shift+k",
+				"when": "terminalFocus"
+			}
+		],
+		"menus": {
+			"view/title": [
+				{
+					"command": "helloHenry.help.open",
+					"when": "view == helloHenry.chat && !helloHenry.helpActive",
+					"group": "navigation@1"
+				},
+				{
+					"command": "helloHenry.help.leave",
+					"when": "view == helloHenry.chat && helloHenry.helpActive",
+					"group": "navigation@1"
+				}
+			],
+			"explorer/context": [
+				{
+					"command": "helloHenry.chat.addFileToChat",
+					"group": "6_helloHenry@1"
+				}
+			],
+			"editor/title/context": [
+				{
+					"command": "helloHenry.chat.addFileToChat",
+					"group": "6_helloHenry@1"
+				}
+			],
+			"editor/context": [
+				{
+					"command": "helloHenry.chat.open",
+					"group": "6_helloHenry@1",
+					"when": "editorHasSelection"
+				},
+				{
+					"command": "helloHenry.chat.explainSelection",
+					"group": "6_helloHenry@2",
+					"when": "editorHasSelection"
+				}
+			],
+			"terminal/context": [
+				{
+					"command": "helloHenry.chat.addTerminalSelection",
+					"group": "6_helloHenry@1",
+					"when": "terminalTextSelected"
+				}
+			],
+			"commandPalette": [
+				{
+					"command": "helloHenry.chat.fixWithAgent",
+					"when": "false"
+				},
+				{
+					"command": "helloHenry.chat.addFileToChat",
+					"when": "false"
+				},
+				{
+					"command": "helloHenry.chat.startTask",
+					"when": "false"
+				}
+			],
+			"scm/inputBox": [
+				{
+					"command": "helloHenry.scm.generateCommitMessage",
+					"when": "scmProvider == git"
+				}
+			],
+			"scm/title": [
+				{
+					"command": "helloHenry.scm.generateCommitMessage",
+					"when": "scmProvider == git",
+					"group": "navigation"
+				}
+			]
+		},
+		"viewsContainers": {
+			"secondarySidebar": [
+				{
+					"id": "helloHenry",
+					"title": "Chat",
+					"icon": "media/chat.svg"
+				}
+			]
+		},
+		"views": {
+			"helloHenry": [
+				{
+					"id": "helloHenry.chat",
+					"name": "Chat",
+					"type": "webview"
+				}
+			]
+		},
+		"configuration": [
+			{
+				"title": "HelloHenry: Agent",
+				"properties": {
+					"helloHenry.agent.autoRun": {
+						"type": "string",
+						"scope": "machine",
+						"enum": [
+							"ask",
+							"allowlist",
+							"auto",
+							"always"
+						],
+						"enumDescriptions": [
+							"Ask before every terminal command.",
+							"Run commands on the allowlist automatically, ask for the rest.",
+							"Run the allowlist; for other commands the agent decides whether to ask. Commands that delete, install, publish, go online or leave the project always ask.",
+							"Full access: run every command and tool without asking, denylist included."
+						],
+						"default": "allowlist",
+						"markdownDescription": "How the agent runs terminal commands. File edits never ask; they land as pending edits you can keep or undo."
+					},
+					"helloHenry.agent.commandAllowlist": {
+						"type": "array",
+						"scope": "machine",
+						"items": {
+							"type": "string"
+						},
+						"default": [
+							"ls",
+							"pwd",
+							"cat",
+							"head",
+							"tail",
+							"wc",
+							"echo",
+							"which",
+							"whoami",
+							"date",
+							"tree",
+							"grep",
+							"rg",
+							"file",
+							"stat",
+							"du",
+							"df",
+							"basename",
+							"dirname",
+							"git status",
+							"git diff",
+							"git log",
+							"git show",
+							"git branch --list",
+							"git rev-parse",
+							"git remote -v",
+							"git blame",
+							"npm test",
+							"npm run test",
+							"npm run lint",
+							"npm run build",
+							"npm run typecheck",
+							"npm ls",
+							"npm outdated",
+							"pnpm test",
+							"pnpm run test",
+							"pnpm lint",
+							"pnpm build",
+							"pnpm typecheck",
+							"pnpm ls",
+							"yarn test",
+							"yarn lint",
+							"yarn build",
+							"tsc",
+							"node --version",
+							"python --version",
+							"python3 --version",
+							"cargo check",
+							"cargo test",
+							"cargo build",
+							"cargo clippy",
+							"go build",
+							"go test",
+							"go vet",
+							"pytest",
+							"python -m pytest",
+							"python3 -m pytest",
+							"make test",
+							"make build",
+							"dir",
+							"type",
+							"where",
+							"findstr",
+							"Get-ChildItem",
+							"Get-Content",
+							"Get-Location",
+							"Get-Item",
+							"Select-String",
+							"Test-Path",
+							"Select-Object",
+							"Sort-Object",
+							"Measure-Object",
+							"Format-Table",
+							"Format-List",
+							"Out-String"
+						],
+						"markdownDescription": "Command prefixes the agent may run without asking when `#helloHenry.agent.autoRun#` is `allowlist` or `auto`. Chained commands (`&&`, `|`, `;`) must all match; redirects to files and command substitution always ask."
+					},
+					"helloHenry.agent.commandDenylist": {
+						"type": "array",
+						"scope": "machine",
+						"items": {
+							"type": "string"
+						},
+						"default": [
+							"rm -rf /",
+							"rm -rf ~",
+							"rm -rf *",
+							"rm -rf .",
+							"sudo ",
+							"mkfs",
+							"dd if=",
+							":(){",
+							"> /dev/sd",
+							"chmod -R 777 /",
+							"git push --force",
+							"git push -f",
+							"git reset --hard",
+							"git clean -f",
+							"DROP TABLE",
+							"DROP DATABASE",
+							"| sh",
+							"| bash",
+							"| zsh",
+							"shutdown",
+							"reboot"
+						],
+						"markdownDescription": "Substrings that always require approval, in every auto-run mode except Full access."
+					},
+					"helloHenry.agent.maxIterations": {
+						"type": "number",
+						"default": 0,
+						"minimum": 0,
+						"markdownDescription": "Maximum model steps (tool call rounds) in one agent turn. 0 means no limit, so a long task never stops to wait for \"continue\"."
+					},
+					"helloHenry.agent.effort": {
+						"type": "string",
+						"enum": [
+							"auto",
+							"off",
+							"low",
+							"medium",
+							"high",
+							"max"
+						],
+						"enumDescriptions": [
+							"Each model's own default: a middle amount on API models. Claude Code, Codex and OpenCode keep theirs.",
+							"No thinking on API models. Lowest level for Claude Code, Codex and OpenCode.",
+							"Short thinking. Faster answers.",
+							"A middle amount of thinking.",
+							"Long thinking.",
+							"The most each model allows."
+						],
+						"default": "auto",
+						"markdownDescription": "How hard models think before answering. Also in the chat box, next to the model. Applies to models that can think (Anthropic, OpenAI, DeepSeek and some NVIDIA, Z.ai and Groq models), Claude Code, Codex and OpenCode."
+					},
+					"helloHenry.agent.thinking": {
+						"type": "boolean",
+						"default": true,
+						"markdownDescription": "Older switch for thinking. Use `#helloHenry.agent.effort#` instead; Off there does the same.",
+						"deprecationMessage": "Use helloHenry.agent.effort."
+					},
+					"helloHenry.rules.user": {
+						"type": "string",
+						"default": "",
+						"editPresentation": "multilineText",
+						"markdownDescription": "Rules that apply to every chat in every workspace. Project rules live in `.hello-henry/rules` and `.cursor/rules`."
+					},
+					"helloHenry.chat.defaultMode": {
+						"type": "string",
+						"enum": [
+							"agent",
+							"plan",
+							"debug",
+							"ask",
+							"chat"
+						],
+						"default": "agent",
+						"description": "Mode new chats start in."
+					},
+					"helloHenry.chat.showThinking": {
+						"type": "boolean",
+						"default": true,
+						"description": "Show the model's reasoning in chat."
+					},
+					"helloHenry.chat.fontSize": {
+						"type": "number",
+						"default": 13,
+						"minimum": 10,
+						"maximum": 22,
+						"description": "Font size in the chat view."
+					},
+					"helloHenry.chat.submitWithModEnter": {
+						"type": "boolean",
+						"default": false,
+						"description": "Send messages with Cmd/Ctrl+Enter instead of Enter."
+					}
+				}
+			},
+			{
+				"title": "HelloHenry: CLI agents",
+				"properties": {
+					"helloHenry.cli.enabled": {
+						"type": "boolean",
+						"default": true,
+						"markdownDescription": "Offer installed agent CLIs (Claude Code, Codex, Grok, Gemini CLI, OpenCode) in the model picker. They run on your own subscription."
+					},
+					"helloHenry.cli.paths": {
+						"type": "object",
+						"scope": "machine",
+						"default": {},
+						"markdownDescription": "Explicit binary paths when detection fails, e.g. `{ \"claude-code\": \"~/.local/bin/claude\", \"codex\": \"/opt/homebrew/bin/codex\", \"grok\": \"~/.local/bin/grok\", \"gemini-cli\": \"/opt/homebrew/bin/gemini\", \"opencode\": \"~/.opencode/bin/opencode\" }`.",
+						"properties": {
+							"claude-code": {
+								"type": "string"
+							},
+							"codex": {
+								"type": "string"
+							},
+							"grok": {
+								"type": "string"
+							},
+							"gemini-cli": {
+								"type": "string"
+							},
+							"opencode": {
+								"type": "string"
+							}
+						},
+						"additionalProperties": {
+							"type": "string"
+						}
+					},
+					"helloHenry.cli.claudeCode.extraArgs": {
+						"type": "array",
+						"scope": "machine",
+						"items": {
+							"type": "string"
+						},
+						"default": [],
+						"markdownDescription": "Extra command line arguments appended to every `claude` run, e.g. `[\"--effort\", \"high\"]`."
+					},
+					"helloHenry.cli.codex.extraArgs": {
+						"type": "array",
+						"scope": "machine",
+						"items": {
+							"type": "string"
+						},
+						"default": [],
+						"markdownDescription": "Extra command line arguments appended to every `codex exec` run, e.g. `[\"-c\", \"model_reasoning_effort=\\\"high\\\"\"]`."
+					},
+					"helloHenry.cli.grok.extraArgs": {
+						"type": "array",
+						"scope": "machine",
+						"items": {
+							"type": "string"
+						},
+						"default": [],
+						"markdownDescription": "Extra command line arguments appended to every `grok` run, e.g. `[\"--reasoning-effort\", \"high\"]`."
+					},
+					"helloHenry.cli.gemini.extraArgs": {
+						"type": "array",
+						"scope": "machine",
+						"items": {
+							"type": "string"
+						},
+						"default": [],
+						"markdownDescription": "Extra command line arguments appended to every `gemini` run."
+					},
+					"helloHenry.cli.opencode.extraArgs": {
+						"type": "array",
+						"scope": "machine",
+						"items": {
+							"type": "string"
+						},
+						"default": [],
+						"markdownDescription": "Extra command line arguments appended to every `opencode run`, e.g. `[\"--variant\", \"high\"]`."
+					}
+				}
+			},
+			{
+				"title": "HelloHenry: Indexing",
+				"properties": {
+					"helloHenry.index.enabled": {
+						"type": "boolean",
+						"default": true,
+						"description": "Index the workspace for semantic codebase search. Without an embedding backend, search falls back to ripgrep keyword search."
+					},
+					"helloHenry.index.embeddingModel": {
+						"type": "string",
+						"default": "auto",
+						"markdownDescription": "Embedding model for the codebase index: `auto` (OpenAI key, then Gemini key, then an embedding model found on Ollama, LM Studio or the custom server) or `provider/model`, for example `openai/text-embedding-3-large`, `google/gemini-embedding-001`, `ollama/nomic-embed-text`, `lmstudio/text-embedding-nomic-embed-text-v1.5` or `custom/embeddinggemma` for any OpenAI-compatible server at `#helloHenry.providers.custom.baseUrl#`. Changing it rebuilds the index."
+					}
+				}
+			},
+			{
+				"title": "HelloHenry: Models",
+				"properties": {
+					"helloHenry.models.default": {
+						"type": "string",
+						"default": "",
+						"markdownDescription": "Model id for chat and the agent, e.g. `anthropic/claude-sonnet-5-5`. Empty picks the best available."
+					},
+					"helloHenry.models.inline": {
+						"type": "string",
+						"default": "",
+						"markdownDescription": "Model id for Cmd+K inline edits. Empty picks a fast model."
+					},
+					"helloHenry.models.tab": {
+						"type": "string",
+						"default": "",
+						"markdownDescription": "Model id for Tab completions. Fill-in-the-middle models work best: `mistral/codestral-latest`, `deepseek/deepseek-chat`, or a local `ollama/qwen2.5-coder:7b`. Empty picks one automatically."
+					},
+					"helloHenry.models.enabled": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"default": [],
+						"markdownDescription": "Model ids shown in the picker. Empty shows every available model."
+					},
+					"helloHenry.models.custom": {
+						"type": "array",
+						"scope": "machine",
+						"default": [],
+						"markdownDescription": "Extra models. `provider` is one of anthropic, openai, google, openrouter, deepseek, xai, mistral, groq, ollama, lmstudio, custom.",
+						"items": {
+							"type": "object",
+							"required": [
+								"provider",
+								"model"
+							],
+							"properties": {
+								"provider": {
+									"type": "string",
+									"enum": [
+										"anthropic",
+										"openai",
+										"google",
+										"openrouter",
+										"deepseek",
+										"xai",
+										"mistral",
+										"groq",
+										"ollama",
+										"lmstudio",
+										"custom"
+									]
+								},
+								"model": {
+									"type": "string",
+									"description": "Model id the provider's API expects."
+								},
+								"label": {
+									"type": "string"
+								},
+								"contextWindow": {
+									"type": "number",
+									"description": "Context window in tokens."
+								},
+								"baseUrl": {
+									"type": "string",
+									"description": "Override the base URL for this model only."
+								}
+							}
+						}
+					},
+					"helloHenry.providers.ollama.baseUrl": {
+						"type": "string",
+						"scope": "machine",
+						"default": "http://localhost:11434",
+						"description": "Ollama server URL."
+					},
+					"helloHenry.providers.ollama.numCtx": {
+						"type": "number",
+						"default": 16384,
+						"description": "Context length requested from Ollama (num_ctx). Ollama's own default is very small; larger values use more memory. 0 leaves it to the server."
+					},
+					"helloHenry.providers.lmstudio.baseUrl": {
+						"type": "string",
+						"scope": "machine",
+						"default": "http://localhost:1234/v1",
+						"description": "LM Studio local server URL."
+					},
+					"helloHenry.providers.custom.baseUrl": {
+						"type": "string",
+						"scope": "machine",
+						"default": "",
+						"markdownDescription": "Base URL of any OpenAI-compatible endpoint (vLLM, llama.cpp, LiteLLM, ...), e.g. `http://localhost:8000/v1`. Set a key with **HelloHenry: Set API Key** if it needs one."
+					},
+					"helloHenry.providers.openai.baseUrl": {
+						"type": "string",
+						"scope": "machine",
+						"default": "",
+						"markdownDescription": "Override the OpenAI base URL, for Azure OpenAI or a proxy. Empty uses `https://api.openai.com/v1`."
+					}
+				}
+			},
+			{
+				"title": "HelloHenry: Tab",
+				"properties": {
+					"helloHenry.tab.enabled": {
+						"type": "boolean",
+						"default": true,
+						"markdownDescription": "Enable Tab completions (ghost text over several lines as you type)."
+					},
+					"helloHenry.tab.debounceMs": {
+						"type": "number",
+						"default": 75,
+						"minimum": 0,
+						"maximum": 2000,
+						"markdownDescription": "Wait this long after the last keystroke before asking the model. Lower is faster but sends more requests."
+					},
+					"helloHenry.tab.maxLines": {
+						"type": "number",
+						"default": 10,
+						"minimum": 1,
+						"maximum": 60,
+						"markdownDescription": "Maximum lines in one Tab suggestion."
+					},
+					"helloHenry.tab.disabledLanguages": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"default": [
+							"plaintext",
+							"scminput",
+							"dotenv",
+							"properties",
+							"ini"
+						],
+						"markdownDescription": "Language ids where Tab is off."
+					},
+					"helloHenry.tab.nextEdit": {
+						"type": "boolean",
+						"default": false,
+						"markdownDescription": "Experimental. After you accept a suggestion, ask the inline model whether a related edit is needed further down the file and offer it (needs the `inlineCompletionsAdditions` proposal)."
+					}
+				}
+			}
+		]
+	},
+	"scripts": {
+		"build": "node .esbuild.mts",
+		"watch": "node .esbuild.mts --watch",
+		"typecheck": "tsc -p tsconfig.json --noEmit && tsc -p webview/tsconfig.json --noEmit"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/sdk": "^1.32.2",
+		"diff": "^9.0.0",
+		"highlight.js": "^11.12.0",
+		"marked": "^15.0.12",
+		"minimatch": "^10.2.6",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1"
+	},
+	"devDependencies": {
+		"@types/diff": "^7.0.2",
+		"@types/node": "^22.20.5",
+		"@types/react": "^19.3.0",
+		"@types/react-dom": "^19.3.0",
+		"esbuild": "^0.28.2",
+		"typescript": "5.9"
+	}
+}

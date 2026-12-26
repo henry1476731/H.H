@@ -1,0 +1,366 @@
+{
+	"commands": [
+		{
+			"command": "helloHenry.chat.open",
+			"title": "Focus Chat / Add Selection to Chat",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.chat.newChat",
+			"title": "New Chat",
+			"category": "HelloHenry",
+			"icon": "$(add)"
+		},
+		{
+			"command": "helloHenry.chat.addSelectionToNewChat",
+			"title": "Add Selection to New Chat",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.chat.toggle",
+			"title": "Toggle Chat Sidebar",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.chat.history",
+			"title": "Show Chat History",
+			"category": "HelloHenry",
+			"icon": "$(history)"
+		},
+		{
+			"command": "helloHenry.chat.stop",
+			"title": "Stop Chat Generation",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.chat.openSettings",
+			"title": "Open Chat Settings",
+			"category": "HelloHenry",
+			"icon": "$(gear)"
+		},
+		{
+			"command": "helloHenry.chat.addFileToChat",
+			"title": "Add to Chat",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.chat.addTerminalSelection",
+			"title": "Add Terminal Selection to Chat",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.chat.fixWithAgent",
+			"title": "Fix with HelloHenry",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.chat.explainSelection",
+			"title": "Explain Selection",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.chat.startTask",
+			"title": "Start a Task in a New Chat",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.freeModels.open",
+			"title": "Get Free Models",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.help.open",
+			"title": "Get Help",
+			"category": "HelloHenry",
+			"icon": "$(question)"
+		},
+		{
+			"command": "helloHenry.help.leave",
+			"title": "Leave Help",
+			"category": "HelloHenry",
+			"icon": "$(question)",
+			"enablement": "helloHenry.helpActive"
+		}
+	],
+	"keybindings": [
+		{
+			"command": "helloHenry.chat.open",
+			"key": "ctrl+l",
+			"mac": "cmd+l"
+		},
+		{
+			"command": "helloHenry.chat.open",
+			"key": "ctrl+i",
+			"mac": "cmd+i"
+		},
+		{
+			"command": "helloHenry.chat.addSelectionToNewChat",
+			"key": "ctrl+shift+l",
+			"mac": "cmd+shift+l"
+		},
+		{
+			"command": "helloHenry.chat.toggle",
+			"key": "ctrl+alt+b",
+			"mac": "cmd+alt+b"
+		},
+		{
+			"command": "helloHenry.chat.newChat",
+			"key": "ctrl+n",
+			"mac": "cmd+n",
+			"when": "helloHenry.chatFocused"
+		},
+		{
+			"command": "helloHenry.chat.newChat",
+			"key": "ctrl+t",
+			"mac": "cmd+t",
+			"when": "helloHenry.chatFocused"
+		},
+		{
+			"command": "helloHenry.chat.history",
+			"key": "ctrl+alt+'",
+			"mac": "cmd+alt+'"
+		},
+		{
+			"command": "helloHenry.chat.stop",
+			"key": "ctrl+shift+backspace",
+			"mac": "cmd+shift+backspace",
+			"when": "helloHenry.chatFocused"
+		}
+	],
+	"menus": {
+		"view/title": [
+			{ "command": "helloHenry.help.open", "when": "view == helloHenry.chat && !helloHenry.helpActive", "group": "navigation@1" },
+			{ "command": "helloHenry.help.leave", "when": "view == helloHenry.chat && helloHenry.helpActive", "group": "navigation@1" }
+		],
+		"explorer/context": [
+			{
+				"command": "helloHenry.chat.addFileToChat",
+				"group": "6_helloHenry@1"
+			}
+		],
+		"editor/title/context": [
+			{
+				"command": "helloHenry.chat.addFileToChat",
+				"group": "6_helloHenry@1"
+			}
+		],
+		"editor/context": [
+			{
+				"command": "helloHenry.chat.open",
+				"group": "6_helloHenry@1",
+				"when": "editorHasSelection"
+			},
+			{
+				"command": "helloHenry.chat.explainSelection",
+				"group": "6_helloHenry@2",
+				"when": "editorHasSelection"
+			}
+		],
+		"terminal/context": [
+			{
+				"command": "helloHenry.chat.addTerminalSelection",
+				"group": "6_helloHenry@1",
+				"when": "terminalTextSelected"
+			}
+		],
+		"commandPalette": [
+			{
+				"command": "helloHenry.chat.fixWithAgent",
+				"when": "false"
+			},
+			{
+				"command": "helloHenry.chat.addFileToChat",
+				"when": "false"
+			},
+			{
+				"command": "helloHenry.chat.startTask",
+				"when": "false"
+			}
+		]
+	},
+	"viewsContainers": {
+		"secondarySidebar": [
+			{
+				"id": "helloHenry",
+				"title": "Chat",
+				"icon": "media/chat.svg"
+			}
+		]
+	},
+	"views": {
+		"helloHenry": [
+			{
+				"id": "helloHenry.chat",
+				"name": "Chat",
+				"type": "webview"
+			}
+		]
+	},
+	"configuration": {
+		"title": "HelloHenry: Agent",
+		"properties": {
+			"helloHenry.agent.autoRun": {
+				"type": "string",
+				"enum": [
+					"ask",
+					"allowlist",
+					"auto",
+					"always"
+				],
+				"enumDescriptions": [
+					"Ask before every terminal command.",
+					"Run commands on the allowlist automatically, ask for the rest.",
+					"Run the allowlist; for other commands the agent decides whether to ask. Commands that delete, install, publish, go online or leave the project always ask.",
+					"Full access: run every command and tool without asking (denylisted commands still ask)."
+				],
+				"default": "allowlist",
+				"markdownDescription": "How the agent runs terminal commands. File edits never ask; they land as pending edits you can keep or undo."
+			},
+			"helloHenry.agent.commandAllowlist": {
+				"type": "array",
+				"items": {
+					"type": "string"
+				},
+				"default": [
+					"ls",
+					"pwd",
+					"cat",
+					"head",
+					"tail",
+					"wc",
+					"echo",
+					"which",
+					"whoami",
+					"date",
+					"tree",
+					"grep",
+					"rg",
+					"file",
+					"stat",
+					"du",
+					"df",
+					"basename",
+					"dirname",
+					"git status",
+					"git diff",
+					"git log",
+					"git show",
+					"git branch --list",
+					"git rev-parse",
+					"git remote -v",
+					"git blame",
+					"npm test",
+					"npm run test",
+					"npm run lint",
+					"npm run build",
+					"npm run typecheck",
+					"npm ls",
+					"npm outdated",
+					"pnpm test",
+					"pnpm run test",
+					"pnpm lint",
+					"pnpm build",
+					"pnpm typecheck",
+					"pnpm ls",
+					"yarn test",
+					"yarn lint",
+					"yarn build",
+					"npx tsc",
+					"tsc",
+					"node --version",
+					"python --version",
+					"python3 --version",
+					"cargo check",
+					"cargo test",
+					"cargo build",
+					"cargo clippy",
+					"go build",
+					"go test",
+					"go vet",
+					"pytest",
+					"python -m pytest",
+					"python3 -m pytest",
+					"make test",
+					"make build"
+				],
+				"markdownDescription": "Command prefixes the agent may run without asking when `#helloHenry.agent.autoRun#` is `allowlist` or `auto`. Chained commands (`&&`, `|`, `;`) must all match; redirects to files and command substitution always ask."
+			},
+			"helloHenry.agent.commandDenylist": {
+				"type": "array",
+				"items": {
+					"type": "string"
+				},
+				"default": [
+					"rm -rf /",
+					"rm -rf ~",
+					"rm -rf *",
+					"rm -rf .",
+					"sudo ",
+					"mkfs",
+					"dd if=",
+					":(){",
+					"> /dev/sd",
+					"chmod -R 777 /",
+					"git push --force",
+					"git push -f",
+					"git reset --hard",
+					"git clean -f",
+					"DROP TABLE",
+					"DROP DATABASE",
+					"| sh",
+					"| bash",
+					"| zsh",
+					"shutdown",
+					"reboot"
+				],
+				"markdownDescription": "Substrings that always require approval, in every auto-run mode."
+			},
+			"helloHenry.agent.maxIterations": {
+				"type": "number",
+				"default": 0,
+				"minimum": 0,
+				"markdownDescription": "Maximum model steps (tool call rounds) in one agent turn. 0 means no limit, so a long task never stops to wait for \"continue\"."
+			},
+			"helloHenry.agent.thinking": {
+				"type": "boolean",
+				"default": true,
+				"markdownDescription": "Ask models that support it to think before answering."
+			},
+			"helloHenry.rules.user": {
+				"type": "string",
+				"default": "",
+				"editPresentation": "multilineText",
+				"markdownDescription": "Rules that apply to every chat in every workspace. Project rules live in `.hello-henry/rules` and `.cursor/rules`."
+			},
+			"helloHenry.chat.defaultMode": {
+				"type": "string",
+				"enum": [
+					"agent",
+					"plan",
+					"debug",
+					"ask",
+					"chat"
+				],
+				"default": "agent",
+				"description": "Mode new chats start in."
+			},
+			"helloHenry.chat.showThinking": {
+				"type": "boolean",
+				"default": true,
+				"description": "Show the model's reasoning in chat."
+			},
+			"helloHenry.chat.fontSize": {
+				"type": "number",
+				"default": 13,
+				"minimum": 10,
+				"maximum": 22,
+				"description": "Font size in the chat view."
+			},
+			"helloHenry.chat.submitWithModEnter": {
+				"type": "boolean",
+				"default": false,
+				"description": "Send messages with Cmd/Ctrl+Enter instead of Enter."
+			}
+		}
+	}
+}

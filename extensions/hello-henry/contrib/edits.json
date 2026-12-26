@@ -1,0 +1,151 @@
+{
+	"commands": [
+		{
+			"command": "helloHenry.diff.acceptHunk",
+			"title": "Keep Change",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.diff.rejectHunk",
+			"title": "Undo Change",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.diff.acceptFile",
+			"title": "Keep File",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.diff.rejectFile",
+			"title": "Undo File",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.diff.acceptAll",
+			"title": "Keep All Changes",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.diff.rejectAll",
+			"title": "Undo All Changes",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.diff.openDiff",
+			"title": "Open Diff for Current File",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.diff.nextFile",
+			"title": "Next File With Changes",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.diff.prevFile",
+			"title": "Previous File With Changes",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.diff.nextHunk",
+			"title": "Next Change",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.diff.prevHunk",
+			"title": "Previous Change",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.mcp.reload",
+			"title": "Reload MCP Servers",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.mcp.openUserConfig",
+			"title": "Open User MCP Config",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.mcp.openWorkspaceConfig",
+			"title": "Open Workspace MCP Config",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.index.rebuild",
+			"title": "Rebuild Codebase Index",
+			"category": "HelloHenry"
+		},
+		{
+			"command": "helloHenry.index.clear",
+			"title": "Clear Codebase Index",
+			"category": "HelloHenry"
+		}
+	],
+	"keybindings": [
+		{
+			"command": "helloHenry.diff.acceptHunk",
+			"key": "ctrl+y",
+			"mac": "cmd+y",
+			"when": "helloHenry.diff.cursorInHunk && editorTextFocus"
+		},
+		{
+			"command": "helloHenry.diff.rejectHunk",
+			"key": "ctrl+n",
+			"mac": "cmd+n",
+			"when": "helloHenry.diff.cursorInHunk && editorTextFocus"
+		},
+		{
+			"command": "helloHenry.diff.acceptFile",
+			"key": "ctrl+enter",
+			"mac": "cmd+enter",
+			"when": "helloHenry.diff.fileHasPending && editorTextFocus && !helloHenry.inline.active"
+		},
+		{
+			"command": "helloHenry.diff.rejectFile",
+			"key": "ctrl+backspace",
+			"mac": "cmd+backspace",
+			"when": "helloHenry.diff.fileHasPending && editorTextFocus && !helloHenry.inline.active"
+		},
+		{
+			"command": "helloHenry.diff.nextHunk",
+			"key": "alt+j",
+			"when": "helloHenry.diff.hasPending && editorTextFocus"
+		},
+		{
+			"command": "helloHenry.diff.prevHunk",
+			"key": "alt+k",
+			"when": "helloHenry.diff.hasPending && editorTextFocus"
+		},
+		{
+			"command": "helloHenry.diff.nextFile",
+			"key": "alt+l",
+			"when": "helloHenry.diff.hasPending && editorTextFocus"
+		},
+		{
+			"command": "helloHenry.diff.prevFile",
+			"key": "alt+h",
+			"when": "helloHenry.diff.hasPending && editorTextFocus"
+		},
+		{
+			"command": "helloHenry.diff.rejectAll",
+			"key": "ctrl+shift+backspace",
+			"mac": "cmd+shift+backspace",
+			"when": "helloHenry.diff.hasPending && editorTextFocus && !helloHenry.inline.active"
+		}
+	],
+	"configuration": {
+		"title": "HelloHenry: Indexing",
+		"properties": {
+			"helloHenry.index.enabled": {
+				"type": "boolean",
+				"default": true,
+				"description": "Index the workspace for semantic codebase search. Without an embedding backend, search falls back to ripgrep keyword search."
+			},
+			"helloHenry.index.embeddingModel": {
+				"type": "string",
+				"default": "auto",
+				"markdownDescription": "Embedding model for the codebase index: `auto` (OpenAI key, then Gemini key, then a local Ollama embedding model) or `provider/model`, for example `openai/text-embedding-3-large`, `google/gemini-embedding-001` or `ollama/nomic-embed-text`. Changing it rebuilds the index."
+			}
+		}
+	}
+}

@@ -1,0 +1,12 @@
+Package: @@NAME@@
+Version: @@VERSION@@
+Section: devel
+Depends: @@DEPENDS@@
+Recommends: @@RECOMMENDS@@
+Priority: optional
+Architecture: @@ARCHITECTURE@@
+Maintainer: HelloHenry <noreply@users.noreply.github.com>
+Installed-Size: @@INSTALLEDSIZE@@
+Description: An AI code editor built on Code - OSS
+ HelloHenry is a code editor with an AI agent, inline edits and tab completion,
+ built on the open source Code - OSS. It uses your own model subscriptions and keys.
